@@ -85,6 +85,30 @@
   #padGo:active{transform:scale(.98);}
   #padMsg{margin:12px 0 0;min-height:20px;font-size:13px;color:#e0a98f;line-height:1.6;}
   #padMsg.ok{color:#a9d6a0;}
+  #wrongOverlay{position:fixed;inset:0;z-index:35;padding:24px;display:grid;place-items:center;
+    background:radial-gradient(circle at 50% 38%,rgba(72,52,30,.72),rgba(6,4,3,.88) 72%);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    opacity:1;visibility:visible;transition:opacity .28s ease,visibility .28s ease;}
+  #wrongOverlay.hidden{opacity:0;visibility:hidden;pointer-events:none;}
+  .wrong-card{position:relative;width:100%;max-width:560px;padding:clamp(30px,6vh,58px) clamp(24px,5vw,52px);
+    overflow:hidden;border-radius:24px;text-align:center;
+    background:linear-gradient(155deg,#2a1f16 0%,#19110c 68%,#120c09 100%);
+    border:1px solid rgba(224,190,119,.72);
+    box-shadow:0 34px 100px rgba(0,0,0,.82),0 0 42px rgba(201,162,77,.12),inset 0 1px 0 rgba(255,231,186,.14);}
+  .wrong-card::before{content:"";position:absolute;top:0;left:16%;right:16%;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(244,215,158,.85),transparent);}
+  .wrong-ornament{width:54px;height:54px;margin:0 auto 20px;border-radius:50%;display:grid;place-items:center;
+    border:1px solid rgba(224,190,119,.48);background:radial-gradient(circle at 50% 35%,rgba(104,76,39,.7),rgba(24,17,12,.8));
+    color:#eed39a;font-size:27px;line-height:1;box-shadow:0 8px 24px rgba(0,0,0,.35);}
+  #wrongMessage{margin:0 auto 30px;max-width:19em;color:#f6e8cb;
+    font-size:clamp(25px,3.1vw,38px);font-weight:700;line-height:1.8;letter-spacing:.01em;
+    text-align:center;direction:rtl;text-wrap:pretty;text-shadow:0 2px 14px rgba(0,0,0,.42);}
+  #wrongRetry{width:100%;min-height:56px;padding:12px 18px;border:0;border-radius:13px;cursor:pointer;
+    background:linear-gradient(160deg,#e7cf98,#bd984d);color:#21170a;font-size:17px;font-weight:700;
+    box-shadow:0 12px 30px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,246,222,.45);transition:transform .12s ease,filter .16s ease;}
+  #wrongRetry:hover{filter:brightness(1.06);}
+  #wrongRetry:active{transform:scale(.98);}
+  #wrongRetry:focus-visible{outline:3px solid #f5dfad;outline-offset:4px;}
   #padClose{position:absolute;top:8px;left:8px;width:32px;height:32px;border-radius:50%;border:0;
     background:rgba(255,255,255,.06);color:#b9a78d;font-size:18px;cursor:pointer;}
 
@@ -250,6 +274,14 @@
   </div>
 </div>
 
+<div id="wrongOverlay" class="hidden" role="alertdialog" aria-modal="true" aria-labelledby="wrongMessage">
+  <div class="wrong-card">
+    <div class="wrong-ornament" aria-hidden="true">✦</div>
+    <p id="wrongMessage"></p>
+    <button id="wrongRetry" type="button">ارجعي جربي تاني</button>
+  </div>
+</div>
+
 <div id="flash"></div>
 <div id="loading">لحظة…</div>
 
@@ -368,7 +400,8 @@ window.__DATES=[{"label": "اتكلمنا", "date": "3/12/2025"}, {"label": "ا�
   var stageEl = $("#stage"), hintEl = $("#hint"), subEl = $("#subtitle"),
       capEl = $("#caption"), flashEl = $("#flash"), loadEl = $("#loading");
   var padEl = $("#pad"), padCard = $("#padCard"), padScreen = $("#padScreen"),
-      padMsg = $("#padMsg");
+      padMsg = $("#padMsg"), wrongOverlay = $("#wrongOverlay"),
+      wrongMessage = $("#wrongMessage"), wrongRetry = $("#wrongRetry");
 
   /* ================= هندسة المكان ================= */
   var HALL = { x:8, zBack:-12.6, zFront:11, h:4.6 };
@@ -1454,6 +1487,7 @@ window.__DATES=[{"label": "اتكلمنا", "date": "3/12/2025"}, {"label": "ا�
   /* ================= الكيبورد ================= */
   function openPad(){
     if(S.inRoom || S.padOpen) return;
+    wrongOverlay.classList.add("hidden");
     S.padOpen = true;
     S.typed = "";                       /* كل مرة تبدأ من الأول */
     renderPad();
@@ -1492,11 +1526,10 @@ window.__DATES=[{"label": "اتكلمنا", "date": "3/12/2025"}, {"label": "ا�
 
   function submitPad(){
     if(normalise(S.typed) === ANSWER){ unlockDoor(); return; }
-    padCard.classList.add("shake");
-    setTimeout(function(){ padCard.classList.remove("shake"); }, 460);
-    padMsg.classList.remove("ok");
-    padMsg.textContent = WRONG_MSGS[Math.floor(Math.random()*WRONG_MSGS.length)];
-    S.typed = ""; renderPad();
+    wrongMessage.textContent = WRONG_MSGS[0];
+    closePad();
+    padMsg.textContent = "";
+    wrongOverlay.classList.remove("hidden");
   }
 
   /* أزرار الكيبورد */
@@ -1506,6 +1539,10 @@ window.__DATES=[{"label": "اتكلمنا", "date": "3/12/2025"}, {"label": "ا�
   });
   $("#padGo").addEventListener("click", submitPad);
   $("#padClose").addEventListener("click", closePad);
+  wrongRetry.addEventListener("click", function(){
+    wrongOverlay.classList.add("hidden");
+    openPad();
+  });
   padEl.addEventListener("click", function(e){ if(e.target === padEl) closePad(); });
 
   /* ================= تحكم ================= */
