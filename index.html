@@ -133,7 +133,7 @@
     <p id="subtitle">متحف صغير جواه حاجة واحدة بس: انتي</p>
   </header>
 
-  <button id="sitBtn" class="hidden">اقعدي معايا</button>
+  <button id="sitBtn" class="hidden">اقعدي</button>
   <button id="mute" aria-label="اسكتي الصوت">
     <svg viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.5v13L7.2 14.5H4z"/><path d="M16 8.6a4.6 4.6 0 0 1 0 6.8"/><path d="M18.6 6a8.2 8.2 0 0 1 0 12"/></svg>
   </button>
@@ -1839,8 +1839,10 @@ window.__DATES=[{"label": "اتكلمنا", "date": "3/12/2025"}, {"label": "ا�
       else { S.inRoom = true; subEl.textContent = "الغرفة السرية ❤️"; }
     }
     /* ---- زرار القعاد ---- */
+    var withHim = !!(S.pairOn && S.pair);   /* هل أسامة معاها دلوقتي ولا هي لوحدها */
     if(S.seated){
-      if(sitLabel !== "up"){ sitLabel = "up"; sitBtn.textContent = "قومي نكمل"; }
+      var upKey = withHim ? "up2" : "up1";
+      if(sitLabel !== upKey){ sitLabel = upKey; sitBtn.textContent = withHim ? "قومي نكمل" : "قومي كملي"; }
       sitBtn.classList.remove("hidden");
       hName.visible = false; oName.visible = false;
     }else{
@@ -1848,7 +1850,8 @@ window.__DATES=[{"label": "اتكلمنا", "date": "3/12/2025"}, {"label": "ا�
       if(hName.visible !== tagOn){ hName.visible = tagOn; oName.visible = tagOn; }
       S.nearBench = (S.control && !S.padOpen && !(S.scene && !S.scene.done)) ? nearestBench() : null;
       if(S.nearBench){
-        if(sitLabel !== "down"){ sitLabel = "down"; sitBtn.textContent = "اقعدي معايا"; }
+        var dnKey = withHim ? "down2" : "down1";
+        if(sitLabel !== dnKey){ sitLabel = dnKey; sitBtn.textContent = withHim ? "اقعدي معايا" : "اقعدي"; }
         sitBtn.classList.remove("hidden");
       }else{
         sitBtn.classList.add("hidden");
