@@ -684,6 +684,144 @@ window.__DATES=[{"label": "اتكلمنا", "date": "3/12/2025"}, {"label": "ا�
   box(2.7, 1.85, 0.08, M.gold, 0, 0, -0.03, panelG);
   planeMesh(2.6, 1.75, new THREE.MeshBasicMaterial({ map: datesTexture() }), 0, 0, 0.03, 0, panelG);
 
+  /* ================= عدّاد الأيام اللي مع بعض ================= */
+  var FIRST_DAY = [2025, 11, 3];                 /* 3 / 12 / 2025 — أول يوم */
+  var DAY_MS = 24 * 60 * 60 * 1000;
+  function sinceFirst(when){
+    var now = when || new Date();
+    var a = Date.UTC(FIRST_DAY[0], FIRST_DAY[1], FIRST_DAY[2]);
+    var b = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    var days = Math.max(0, Math.round((b - a) / DAY_MS));
+    return { days: days, hours: now.getHours(), minutes: now.getMinutes() };
+  }
+  var CFONT = '"Segoe UI",Tahoma,"Noto Naskh Arabic","Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",system-ui,sans-serif';
+  var countCv = document.createElement("canvas");
+  countCv.width = 800; countCv.height = 512;
+  var countG = countCv.getContext("2d");
+  var countText = "";
+  function drawCounter(t){
+    t = t || sinceFirst();
+    var g = countG, W = 800, H = 512;
+    var bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#302213"); bg.addColorStop(0.55, "#221708"); bg.addColorStop(1, "#160e05");
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = "#c9a45c"; g.lineWidth = 13; g.strokeRect(16, 16, W-32, H-32);
+    g.strokeStyle = "rgba(201,164,92,.45)"; g.lineWidth = 3; g.strokeRect(37, 37, W-74, H-74);
+    /* الأيام */
+    var num = String(t.days);
+    g.direction = "ltr"; g.textAlign = "center"; g.textBaseline = "middle";
+    var nf = 186;
+    for(var k=0;k<12;k++){
+      g.font = "600 " + nf + "px " + CFONT;
+      if(g.measureText(num).width <= 600) break;
+      nf -= 10;
+    }
+    var grad = g.createLinearGradient(0, 88, 0, 256);
+    grad.addColorStop(0, "#f6e0ab"); grad.addColorStop(0.55, "#dcb56c"); grad.addColorStop(1, "#b78c43");
+    g.fillStyle = grad;
+    g.fillText(num, W/2, 168);
+    /* الكلمة */
+    g.direction = "rtl";
+    g.fillStyle = "#e9cf95";
+    g.font = "600 54px " + CFONT;
+    g.fillText("يوم مع بعض", W/2, 286);
+    /* الساعات والدقايق */
+    g.fillStyle = "#f3e2b6";
+    g.font = "600 44px " + CFONT;
+    var hw = (t.hours === 1 ? "ساعة" : (t.hours === 2 ? "ساعتين" : (t.hours >= 3 && t.hours <= 10 ? "ساعات" : "ساعة")));
+    var mw = (t.minutes === 1 ? "دقيقة" : (t.minutes === 2 ? "دقيقتين" : (t.minutes >= 3 && t.minutes <= 10 ? "دقايق" : "دقيقة")));
+    g.fillText(t.hours + " " + hw + " و " + t.minutes + " " + mw, W/2, 352);
+    g.strokeStyle = "rgba(201,164,92,.55)"; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(W/2 - 108, 394); g.lineTo(W/2 + 108, 394); g.stroke();
+    g.fillStyle = "rgba(233,207,149,.8)";
+    g.font = "500 32px " + CFONT;
+    g.fillText("من 3 / 12 / 2025", W/2, 430);
+    countText = num + " يوم | " + t.hours + ":" + (t.minutes < 10 ? "0" + t.minutes : t.minutes);
+  }
+  drawCounter();
+  var countTex = new THREE.CanvasTexture(countCv);
+  if("encoding" in countTex) countTex.encoding = THREE.sRGBEncoding;
+  var countGp = new THREE.Group();
+  countGp.position.set(4.05, 1.80, RZB + 0.03);
+  scene.add(countGp);
+  box(1.87, 1.24, 0.08, M.gold, 0, 0, -0.03, countGp);
+  planeMesh(1.75, 1.12, new THREE.MeshBasicMaterial({ map: countTex }), 0, 0, 0.03, 0, countGp);
+  var countTick = function(){
+    var t = sinceFirst();
+    var key = t.days + "|" + t.hours + "|" + t.minutes;
+    if(key !== countKey){ countKey = key; drawCounter(t); countTex.needsUpdate = true; }
+  };
+  var countKey = (function(){ var t = sinceFirst(); return t.days + "|" + t.hours + "|" + t.minutes; })();
+  setInterval(countTick, 1000);
+
+  /* ================= رسالة أسامة: كارت في إطار على حامل ================= */
+  var LETTER = "بما أننا دخلنا سنة جديدة مع بعض عملتلك ده عشان يفضل ذكري حلوة بينا و تفضلي عارفة اني بحبك اوي و هفضل احبك لاخر العمر و مقدرش استغني عنك أبدا يبطتي ربنا ميحرمنيش منك ولا من نكدك يابنت النكدية 😍♥️♥️♥️";
+  var letterCv = document.createElement("canvas");
+  letterCv.width = 1000; letterCv.height = 815;
+  var letterG2 = letterCv.getContext("2d");
+  function drawLetter(){
+    var g = letterG2, W = 1000, H = 815;
+    var bg = g.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#332414"); bg.addColorStop(0.55, "#241809"); bg.addColorStop(1, "#170f06");
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.strokeStyle = "#c9a45c"; g.lineWidth = 14; g.strokeRect(17, 17, W-34, H-34);
+    g.strokeStyle = "rgba(201,164,92,.45)"; g.lineWidth = 3; g.strokeRect(42, 42, W-84, H-84);
+    /* قلب دهبي صغير فوق */
+    var hx = W/2, hy = 110, hs = 26;
+    g.save(); g.translate(hx, hy);
+    var hg = g.createLinearGradient(-hs, -hs, hs, hs);
+    hg.addColorStop(0, "#e0bd7c"); hg.addColorStop(0.5, "#c39a4e"); hg.addColorStop(1, "#a97f3a");
+    g.fillStyle = hg;
+    g.beginPath();
+    g.moveTo(0, hs*0.92);
+    g.bezierCurveTo(-hs*1.5, -hs*0.18, -hs*0.62, -hs*1.12, 0, -hs*0.34);
+    g.bezierCurveTo( hs*0.62, -hs*1.12, hs*1.5, -hs*0.18, 0, hs*0.92);
+    g.closePath(); g.fill(); g.restore();
+    /* النص كله، مقسوم سطور من غير ما يتقص */
+    var top = 182, bottom = H - 80, maxW = W - 168;
+    var fs = 52, lines = [], lh = 0;
+    function wrap(size){
+      g.font = "500 " + size + "px " + CFONT;
+      var words = LETTER.split(/\s+/), out = [], cur = "";
+      for(var i=0;i<words.length;i++){
+        var t = cur ? cur + " " + words[i] : words[i];
+        if(g.measureText(t).width > maxW && cur){ out.push(cur); cur = words[i]; }
+        else cur = t;
+      }
+      if(cur) out.push(cur);
+      return out;
+    }
+    for(var k=0;k<30;k++){
+      lines = wrap(fs);
+      lh = Math.round(fs * 1.52);
+      if(lines.length * lh <= bottom - top) break;
+      fs -= 2;
+      if(fs <= 24) break;
+    }
+    var y0 = top + (bottom - top - lines.length*lh)/2 + lh/2;
+    g.direction = "rtl"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = "500 " + fs + "px " + CFONT;
+    g.fillStyle = "#f2dfb2";
+    for(var i2=0;i2<lines.length;i2++){ g.fillText(lines[i2], W/2, y0 + i2*lh); }
+  }
+  drawLetter();
+  var letterTex = new THREE.CanvasTexture(letterCv);
+  if("encoding" in letterTex) letterTex.encoding = THREE.sRGBEncoding;
+  var letterStand = new THREE.Group();
+  letterStand.position.set(6.1, 0, -17.9);
+  letterStand.rotation.y = -0.95;
+  scene.add(letterStand);
+  var standBase = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.52, 0.12, 26), M.gold);
+  standBase.position.y = 0.06; letterStand.add(standBase);
+  var standPost = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.075, 0.92, 16), M.gold);
+  standPost.position.y = 0.58; letterStand.add(standPost);
+  var letterCard = new THREE.Group();
+  letterCard.position.set(0, 1.58, 0.02);
+  letterCard.rotation.x = -0.08;
+  letterStand.add(letterCard);
+  box(2.12, 1.75, 0.08, M.gold, 0, 0, -0.04, letterCard);
+  planeMesh(2.00, 1.63, new THREE.MeshBasicMaterial({ map: letterTex }), 0, 0, 0.02, 0, letterCard);
+
   /* ================= ديكور المتحف ================= */
   var DECOR = [];
   var BENCHES = [];
@@ -900,6 +1038,7 @@ window.__DATES=[{"label": "اتكلمنا", "date": "3/12/2025"}, {"label": "ا�
   fountain(-4.6, -18.6);
   bench(-3.6, -28.3, Math.PI);
   statue(-2.5, -30.35, 0); statue(2.5, -30.35, 0);
+  collider(6.1, -17.9, 0.80);            /* حامل رسالة أسامة */
   arch(0, -14.35);
   candles(-8.0, -17.4, 4, 0.6);
   candles(8.0, -24.0, 4, 0.6);
