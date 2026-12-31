@@ -120,6 +120,57 @@
   @media (max-width:640px){
     #sitBtn{ right:14px; bottom:170px; font-size:16px; padding:13px 20px; }
   }
+  /* ================= كومنتات الرسالة ================= */
+  #replyBtn{
+    position:fixed; left:0; top:0; z-index:24; transform:translate(-50%,-50%);
+    padding:11px 20px; border-radius:999px; cursor:pointer; pointer-events:auto;
+    border:1px solid rgba(233,206,150,.85);
+    background:linear-gradient(180deg, rgba(56,38,26,.95), rgba(28,18,12,.97));
+    color:#f7e8c2; font:600 16px/1 'Segoe UI',Tahoma,'Noto Naskh Arabic',sans-serif;
+    box-shadow:0 12px 28px rgba(0,0,0,.5); display:inline-flex; align-items:center; gap:7px;
+    transition:opacity .25s ease;
+  }
+  #replyBtn.hidden{ opacity:0; pointer-events:none; }
+  #replyBtn .n{ display:inline-grid; place-items:center; min-width:21px; height:21px; padding:0 6px;
+    border-radius:999px; background:rgba(201,162,77,.28); border:1px solid rgba(233,206,150,.5);
+    font-size:12px; font-weight:600; color:#f3dfae; }
+  #replyBtn .n.hidden{ display:none; }
+
+  #replySheet{ position:fixed; left:10px; right:10px; bottom:calc(env(safe-area-inset-bottom,0px) + 10px); z-index:30;
+    max-height:min(66vh,540px); display:flex; flex-direction:column;
+    border-radius:18px; border:1px solid rgba(217,180,95,.6);
+    background:linear-gradient(180deg, rgba(30,21,16,.97), rgba(16,11,8,.98));
+    box-shadow:0 24px 60px rgba(0,0,0,.6); padding:12px; pointer-events:auto;
+    transition:opacity .25s ease, transform .25s ease; }
+  #replySheet.hidden{ opacity:0; pointer-events:none; transform:translateY(16px); }
+  #replySheet .rs-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:0 4px 8px; }
+  #replySheet h2{ margin:0; font-size:clamp(15px,4vw,18px); font-weight:600; color:#f0dcb0; letter-spacing:.5px; }
+  #rsClose{ width:32px; height:32px; border-radius:50%; border:1px solid rgba(217,180,95,.4);
+    background:rgba(255,255,255,.05); color:#e9d3a5; font-size:20px; line-height:1; cursor:pointer; padding:0; }
+  #rsList{ overflow-y:auto; -webkit-overflow-scrolling:touch; flex:1 1 auto; min-height:54px; max-height:36vh;
+    padding:2px 2px 6px; display:flex; flex-direction:column; gap:8px; }
+  .cm{ background:rgba(255,238,208,.06); border:1px solid rgba(217,180,95,.22); border-radius:12px;
+    padding:8px 10px; color:#fdf3e2; font-size:clamp(13px,3.6vw,15px); line-height:1.5;
+    white-space:pre-wrap; word-break:break-word; text-align:right; }
+  .cm .t{ display:block; margin-top:4px; font-size:11px; color:#b9a684; direction:ltr; text-align:right; }
+  .cmEmpty{ color:#b9a684; font-size:13px; text-align:center; padding:14px 6px; }
+  #rsNote{ font-size:12px; color:#e2b778; padding:2px 4px 6px; }
+  #rsNote.hidden{ display:none; }
+  .rs-form{ display:flex; gap:8px; align-items:flex-end; padding-top:8px; border-top:1px solid rgba(217,180,95,.18); }
+  #rsInput{ flex:1 1 auto; min-height:44px; max-height:110px; resize:none; border-radius:12px; padding:11px 12px;
+    border:1px solid rgba(217,180,95,.4); background:rgba(0,0,0,.35); color:#fdf3e2;
+    font:15px/1.4 'Segoe UI',Tahoma,'Noto Naskh Arabic',sans-serif; outline:none; }
+  #rsInput::placeholder{ color:#9c8b74; }
+  #rsSend{ flex:0 0 auto; padding:12px 18px; border-radius:12px; cursor:pointer;
+    border:1px solid rgba(233,206,150,.8); background:linear-gradient(180deg, rgba(74,52,32,.95), rgba(40,27,17,.97));
+    color:#f7e8c2; font:600 15px/1 'Segoe UI',Tahoma,'Noto Naskh Arabic',sans-serif; }
+  #rsSend[disabled]{ opacity:.55; cursor:default; }
+  body.replying #nav, body.replying #hint, body.replying #sitBtn{ opacity:0 !important; pointer-events:none !important; }
+  body.nearletter #hint{ opacity:0 !important; }
+  @media (min-width:720px){
+    #replySheet{ left:50%; right:auto; width:520px; margin:0 auto; transform:translateX(-50%); }
+    #replySheet.hidden{ transform:translate(-50%,16px); }
+  }
 </style>
 </head>
 <body>
@@ -134,6 +185,7 @@
   </header>
 
   <button id="sitBtn" class="hidden">اقعدي</button>
+  <button id="replyBtn" class="hidden" aria-label="رد على الرسالة">رد<span class="n hidden" id="replyCount"></span></button>
   <button id="mute" aria-label="اسكتي الصوت">
     <svg viewBox="0 0 24 24"><path d="M4 9.5h3.2L12 5.5v13L7.2 14.5H4z"/><path d="M16 8.6a4.6 4.6 0 0 1 0 6.8"/><path d="M18.6 6a8.2 8.2 0 0 1 0 12"/></svg>
   </button>
@@ -159,6 +211,17 @@
         <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
       </button>
     </div>
+  </div>
+</div>
+
+
+<div id="replySheet" class="hidden">
+  <div class="rs-head"><h2>الكومنتات</h2><button id="rsClose" aria-label="اقفلي">×</button></div>
+  <div id="rsList"></div>
+  <div id="rsNote" class="hidden"></div>
+  <div class="rs-form">
+    <textarea id="rsInput" rows="2" maxlength="400" placeholder="اكتبي كومنتك هنا…"></textarea>
+    <button id="rsSend">ابعتي</button>
   </div>
 </div>
 
@@ -1337,6 +1400,7 @@ window.__DATES=[{"label": "اتكلمنا", "date": "3/12/2025"}, {"label": "ا�
     seated: false,
     sitBench: null,
     nearBench: null,
+    replyOpen: false,
     sitCam: { pos:new THREE.Vector3(), look:new THREE.Vector3() }
   };
 
@@ -1464,6 +1528,8 @@ window.__DATES=[{"label": "اتكلمنا", "date": "3/12/2025"}, {"label": "ا�
       if(e.key === "Escape"){ e.preventDefault(); closePad(); return; }
       return;
     }
+    var ae = document.activeElement;
+    if(S.replyOpen || (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA"))){ return; }
     var k = KEYMAP[e.key];
     if(!k) return;
     e.preventDefault();
@@ -1999,6 +2065,28 @@ window.__DATES=[{"label": "اتكلمنا", "date": "3/12/2025"}, {"label": "ا�
       }
     }
 
+    /* ---- زرار الرد تحت الرسالة ---- */
+    var nearLetter = S.control && !S.padOpen && !S.seated && S.inRoom && !S.replyOpen;
+    if(nearLetter && !cmLoaded && !cmBusy) cmSync();
+    if(nearLetter && replyBtn && letterStand){
+      var dxL = S.pos.x - 6.1, dzL = S.pos.z + 17.9;
+      if(Math.sqrt(dxL*dxL + dzL*dzL) < 3.6){
+        var lp = letterStand.localToWorld(new THREE.Vector3(0, -0.55, 0));
+        var pr = lp.project(camera);
+        if(pr.z < 1){
+          var sx = (pr.x * 0.5 + 0.5) * window.innerWidth;
+          var sy = (-pr.y * 0.5 + 0.5) * window.innerHeight + 36;
+          if(sx > -120 && sx < window.innerWidth + 120){
+            var maxY = window.innerHeight - (window.innerWidth < 640 ? 200 : 150);
+            replyBtn.style.left = Math.round(clamp(sx, 78, window.innerWidth - 78)) + "px";
+            replyBtn.style.top  = Math.round(clamp(sy, 130, maxY)) + "px";
+            replyBtn.classList.remove("hidden");
+            document.body.classList.add("nearletter");
+          } else { replyBtn.classList.add("hidden"); document.body.classList.remove("nearletter"); }
+        } else { replyBtn.classList.add("hidden"); document.body.classList.remove("nearletter"); }
+      } else { replyBtn.classList.add("hidden"); document.body.classList.remove("nearletter"); }
+    } else if(replyBtn){ replyBtn.classList.add("hidden"); document.body.classList.remove("nearletter"); }
+
     /* ---- الرجوع من الباب للقاعة ---- */
     if(!S.seated && S.inRoom && S.pos.z > HALL.zBack - 0.05){ exitRoom(); }
   }
@@ -2052,6 +2140,161 @@ window.__DATES=[{"label": "اتكلمنا", "date": "3/12/2025"}, {"label": "ا�
       bgm.muted = !bgm.muted;
       muteBtn.classList.toggle("off", bgm.muted);
       muteBtn.setAttribute("aria-label", bgm.muted ? "شغّلي الصوت" : "اسكتي الصوت");
+    });
+  }
+
+  /* ================= كومنتات الرسالة ================= */
+  var CM_BIN = "https://api.npoint.io/8343cf6aaafca5dd35bf";
+  var CM_MAXLEN = 400, CM_KEEP = 200, CM_LS = "hgm_cm_v1";
+  var replyBtn   = document.getElementById("replyBtn");
+  var replyCount = document.getElementById("replyCount");
+  var replySheet = document.getElementById("replySheet");
+  var rsList     = document.getElementById("rsList");
+  var rsInput    = document.getElementById("rsInput");
+  var rsSend     = document.getElementById("rsSend");
+  var rsNote     = document.getElementById("rsNote");
+  var rsClose    = document.getElementById("rsClose");
+  var comments = [], cmLoaded = false, cmBusy = false, cmFailed = false;
+
+  function cmClean(list){
+    var out = [], seen = {}, i, c;
+    if(!list || !list.length) return out;
+    for(i=0;i<list.length;i++){
+      c = list[i];
+      if(!c || typeof c.t !== "string") continue;
+      var t = c.t.replace(/\s+$/, "");
+      if(!t) continue;
+      var item = { t: t.slice(0, CM_MAXLEN), ts: Number(c.ts) || 0 };
+      if(!item.ts) item.ts = Date.now();
+      var k = item.ts + "|" + item.t;
+      if(seen[k]) continue;
+      seen[k] = 1; out.push(item);
+    }
+    out.sort(function(a,b){ return a.ts - b.ts; });
+    if(out.length > CM_KEEP) out = out.slice(out.length - CM_KEEP);
+    return out;
+  }
+  function cmLocal(){ try{ return cmClean(JSON.parse(localStorage.getItem(CM_LS) || "[]")); }catch(e){ return []; } }
+  function cmStore(){ try{ localStorage.setItem(CM_LS, JSON.stringify(comments)); }catch(e){} }
+  function cmWhen(ts){
+    var d = new Date(ts);
+    if(isNaN(d.getTime())) return "";
+    var dd = ("0"+d.getDate()).slice(-2), mm = ("0"+(d.getMonth()+1)).slice(-2);
+    var hh = ("0"+d.getHours()).slice(-2), mi = ("0"+d.getMinutes()).slice(-2);
+    return dd + "/" + mm + " · " + hh + ":" + mi;
+  }
+  function cmRender(){
+    if(!rsList) return;
+    rsList.textContent = "";
+    if(!comments.length){
+      var e = document.createElement("div");
+      e.className = "cmEmpty";
+      e.textContent = cmFailed ? "مش عارفة أجيب الكومنتات دلوقتي…" : (cmLoaded ? "لسه مفيش كومنتات…" : "بجيب الكومنتات…");
+      rsList.appendChild(e);
+    }else{
+      for(var i=0;i<comments.length;i++){
+        var row = document.createElement("div"); row.className = "cm";
+        var tx = document.createElement("div"); tx.textContent = comments[i].t;
+        var tm = document.createElement("span"); tm.className = "t"; tm.setAttribute("dir","ltr"); tm.textContent = cmWhen(comments[i].ts);
+        row.appendChild(tx); row.appendChild(tm); rsList.appendChild(row);
+      }
+      rsList.scrollTop = rsList.scrollHeight;
+    }
+    if(replyCount){
+      if(comments.length){ replyCount.textContent = String(comments.length); replyCount.classList.remove("hidden"); }
+      else { replyCount.classList.add("hidden"); }
+    }
+  }
+  function cmNote(msg){
+    if(!rsNote) return;
+    if(msg){ rsNote.textContent = msg; rsNote.classList.remove("hidden"); }
+    else { rsNote.classList.add("hidden"); }
+  }
+  function cmGet(){
+    return fetch(CM_BIN + "?t=" + Date.now(), { cache:"no-store" }).then(function(r){
+      if(!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    }).then(function(j){ return cmClean((j && j.c) || []); });
+  }
+  function cmPut(list){
+    return fetch(CM_BIN, {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ c: list })
+    }).then(function(r){ if(!r.ok) throw new Error("http " + r.status); return true; });
+  }
+  function cmSync(){
+    if(cmBusy) return;
+    cmBusy = true;
+    var mine = cmLocal();
+    cmGet().then(function(remote){
+      var merged = cmClean(remote.concat(mine));
+      comments = merged; cmLoaded = true; cmBusy = false; cmFailed = false;
+      cmStore(); cmRender();
+      if(merged.length > remote.length){ cmPut(merged).catch(function(){}); }
+    }).catch(function(){
+      cmBusy = false; cmLoaded = true; cmFailed = true;
+      comments = cmLocal(); cmRender();
+      cmNote(comments.length ? "مش عارفة أوصل للسيرفر دلوقتي، دي آخر كومنتات محفوظة عندك." : "مش عارفة أوصل للكومنتات دلوقتي. جرّبي تاني بعد شوية.");
+    });
+  }
+  function openReply(){
+    if(S.replyOpen) return;
+    S.replyOpen = true;
+    keys.up = keys.down = keys.left = keys.right = false;
+    document.body.classList.add("replying");
+    replySheet.classList.remove("hidden");
+    replyBtn.classList.add("hidden");
+    cmNote("");
+    cmRender();
+    cmSync();
+  }
+  function closeReply(){
+    if(!S.replyOpen) return;
+    S.replyOpen = false;
+    document.body.classList.remove("replying");
+    replySheet.classList.add("hidden");
+    try{ rsInput.blur(); }catch(e){}
+  }
+  function cmSendNow(){
+    if(cmBusy) return;
+    var txt = (rsInput.value || "").replace(/\s+$/, "");
+    if(!txt) return;
+    if(txt.length > CM_MAXLEN) txt = txt.slice(0, CM_MAXLEN);
+    cmBusy = true; rsSend.disabled = true; cmNote("بتبعت…");
+    var mine = cmLocal();
+    cmGet().then(function(remote){
+      var list = cmClean(remote.concat(mine).concat([{ t: txt, ts: Date.now() }]));
+      return cmPut(list).then(function(){ return list; });
+    }).then(function(list){
+      comments = list; cmLoaded = true; cmBusy = false; rsSend.disabled = false;
+      cmStore(); cmRender();
+      rsInput.value = "";
+      cmNote("اتبعتت ✓");
+      setTimeout(function(){ if(rsNote && rsNote.textContent === "اتبعتت ✓") cmNote(""); }, 2200);
+    }).catch(function(){
+      cmBusy = false; rsSend.disabled = false;
+      cmNote("مش عارفة أبعت دلوقتي. الكلام اللي كتبتيه لسه هنا، جرّبي تاني.");
+    });
+  }
+  if(replyBtn) replyBtn.addEventListener("click", function(e){ e.preventDefault(); e.stopPropagation(); openReply(); });
+  if(rsClose) rsClose.addEventListener("click", function(e){ e.preventDefault(); e.stopPropagation(); closeReply(); });
+  if(rsSend) rsSend.addEventListener("click", function(e){ e.preventDefault(); e.stopPropagation(); cmSendNow(); });
+  if(rsInput){
+    rsInput.addEventListener("keydown", function(e){
+      if(e.key === "Enter" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); cmSendNow(); }
+      e.stopPropagation();
+    });
+    rsInput.addEventListener("keyup", function(e){ e.stopPropagation(); });
+  }
+  window.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && S.replyOpen){ e.preventDefault(); closeReply(); }
+  }, true);
+  if(window.visualViewport){
+    window.visualViewport.addEventListener("resize", function(){
+      var vv = window.visualViewport;
+      var kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      if(replySheet) replySheet.style.bottom = (10 + kb) + "px";
     });
   }
 
