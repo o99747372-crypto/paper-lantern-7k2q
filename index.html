@@ -1562,7 +1562,9 @@ window.__DATES=[{"label": "اتكلمنا", "date": "3/12/2025"}, {"label": "ا�
     S.sitCam.pos.set(cx, camY, cz);
     S.sitCam.look.set(seat.x + fx*0.25, (S.pairOn && S.pair) ? 0.80 : 0.74, seat.z + fz*0.25);
     S.camMode = "sit";
-    hintEl.textContent = "اقعدوا شوية… المتحف كله قدامكم";
+    hintEl.textContent = (S.pairOn && S.pair)
+      ? "اقعدوا شوية… المتحف كله قدامكم"
+      : "اقعدي شوية… المتحف كله قدامك";
     hintEl.classList.remove("fade");
     setTimeout(function(){ if(S.seated) hintEl.classList.add("fade"); }, 3800);
   }
