@@ -150,8 +150,17 @@
   #rsList{ overflow-y:auto; -webkit-overflow-scrolling:touch; flex:1 1 auto; min-height:54px; max-height:36vh;
     padding:2px 2px 6px; display:flex; flex-direction:column; gap:8px; }
   .cm{ background:rgba(255,238,208,.06); border:1px solid rgba(217,180,95,.22); border-radius:12px;
-    padding:8px 10px; color:#fdf3e2; font-size:clamp(13px,3.6vw,15px); line-height:1.5;
-    white-space:pre-wrap; word-break:break-word; text-align:right; }
+    padding:8px 10px 8px 38px; color:#fdf3e2; font-size:clamp(13px,3.6vw,15px); line-height:1.5;
+    white-space:pre-wrap; word-break:break-word; text-align:right; position:relative; }
+  .cm .del{ position:absolute; left:7px; top:7px; width:23px; height:23px; border-radius:50%; padding:0;
+    border:1px solid rgba(217,180,95,.35); background:rgba(0,0,0,.32); color:#d8b98a;
+    font-size:14px; line-height:1; cursor:pointer; display:grid; place-items:center; }
+  .cm .del:active{ transform:scale(.92); }
+  .cm .ask{ margin-top:8px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;
+    border-top:1px solid rgba(217,180,95,.2); padding-top:7px; font-size:12px; color:#e2cfa9; }
+  .cm .ask button{ padding:5px 11px; border-radius:9px; cursor:pointer; font:600 12px/1 'Segoe UI',Tahoma,'Noto Naskh Arabic',sans-serif; }
+  .cm .ask .yes{ border:1px solid rgba(226,120,90,.75); background:rgba(120,40,30,.5); color:#ffd9cc; }
+  .cm .ask .no{ border:1px solid rgba(217,180,95,.45); background:rgba(255,255,255,.05); color:#e9d3a5; }
   .cm .t{ display:block; margin-top:4px; font-size:11px; color:#b9a684; direction:ltr; text-align:right; }
   .cmEmpty{ color:#b9a684; font-size:13px; text-align:center; padding:14px 6px; }
   #rsNote{ font-size:12px; color:#e2b778; padding:2px 4px 6px; }
@@ -2145,7 +2154,7 @@ window.__DATES=[{"label": "اتكلمنا", "date": "3/12/2025"}, {"label": "ا�
 
   /* ================= كومنتات الرسالة ================= */
   var CM_BIN = "https://api.npoint.io/8343cf6aaafca5dd35bf";
-  var CM_MAXLEN = 400, CM_KEEP = 200, CM_LS = "hgm_cm_v1";
+  var CM_MAXLEN = 400, CM_KEEP = 200, CM_LS = "hgm_cm_v1", CM_LSD = "hgm_cm_del_v1";
   var replyBtn   = document.getElementById("replyBtn");
   var replyCount = document.getElementById("replyCount");
   var replySheet = document.getElementById("replySheet");
@@ -2154,8 +2163,9 @@ window.__DATES=[{"label": "اتكلمنا", "date": "3/12/2025"}, {"label": "ا�
   var rsSend     = document.getElementById("rsSend");
   var rsNote     = document.getElementById("rsNote");
   var rsClose    = document.getElementById("rsClose");
-  var comments = [], cmLoaded = false, cmBusy = false, cmFailed = false;
+  var comments = [], tombstones = [], cmLoaded = false, cmBusy = false, cmFailed = false, cmDeleting = -1;
 
+  function cmKey(c){ return (Number(c.ts) || 0) + "|" + (c.t || ""); }
   function cmClean(list){
     var out = [], seen = {}, i, c;
     if(!list || !list.length) return out;
@@ -2166,7 +2176,7 @@ window.__DATES=[{"label": "اتكلمنا", "date": "3/12/2025"}, {"label": "ا�
       if(!t) continue;
       var item = { t: t.slice(0, CM_MAXLEN), ts: Number(c.ts) || 0 };
       if(!item.ts) item.ts = Date.now();
-      var k = item.ts + "|" + item.t;
+      var k = cmKey(item);
       if(seen[k]) continue;
       seen[k] = 1; out.push(item);
     }
@@ -2174,14 +2184,63 @@ window.__DATES=[{"label": "اتكلمنا", "date": "3/12/2025"}, {"label": "ا�
     if(out.length > CM_KEEP) out = out.slice(out.length - CM_KEEP);
     return out;
   }
+  function cmCleanDels(list){
+    var out = [], seen = {}, i;
+    if(!list || !list.length) return out;
+    for(i=0;i<list.length;i++){
+      var d = list[i];
+      if(!d || typeof d.k !== "string" || !d.k) continue;
+      if(seen[d.k]) continue;
+      seen[d.k] = 1;
+      out.push({ k: d.k, ts: Number(d.ts) || Date.now() });
+    }
+    out.sort(function(a,b){ return a.ts - b.ts; });
+    if(out.length > 300) out = out.slice(out.length - 300);
+    return out;
+  }
   function cmLocal(){ try{ return cmClean(JSON.parse(localStorage.getItem(CM_LS) || "[]")); }catch(e){ return []; } }
   function cmStore(){ try{ localStorage.setItem(CM_LS, JSON.stringify(comments)); }catch(e){} }
+  function cmLocalDel(){ try{ return cmCleanDels(JSON.parse(localStorage.getItem(CM_LSD) || "[]")); }catch(e){ return []; } }
+  function cmStoreDel(){ try{ localStorage.setItem(CM_LSD, JSON.stringify(tombstones)); }catch(e){} }
+  function cmDrop(commentsIn, dels){
+    var tk = {}, i;
+    for(i=0;i<dels.length;i++) tk[dels[i].k] = 1;
+    var out = [];
+    for(i=0;i<commentsIn.length;i++){ if(!tk[cmKey(commentsIn[i])]) out.push(commentsIn[i]); }
+    return out;
+  }
   function cmWhen(ts){
     var d = new Date(ts);
     if(isNaN(d.getTime())) return "";
     var dd = ("0"+d.getDate()).slice(-2), mm = ("0"+(d.getMonth()+1)).slice(-2);
     var hh = ("0"+d.getHours()).slice(-2), mi = ("0"+d.getMinutes()).slice(-2);
     return dd + "/" + mm + " · " + hh + ":" + mi;
+  }
+  function cmRow(i){
+    var c = comments[i];
+    var row = document.createElement("div"); row.className = "cm";
+    var del = document.createElement("button");
+    del.type = "button"; del.className = "del"; del.setAttribute("aria-label", "امسحي الكومنت");
+    del.textContent = "×";
+    del.addEventListener("click", function(e){
+      e.preventDefault(); e.stopPropagation();
+      cmDeleting = (cmDeleting === i) ? -1 : i;
+      cmRender();
+    });
+    row.appendChild(del);
+    var tx = document.createElement("div"); tx.textContent = c.t;
+    var tm = document.createElement("span"); tm.className = "t"; tm.setAttribute("dir","ltr"); tm.textContent = cmWhen(c.ts);
+    row.appendChild(tx); row.appendChild(tm);
+    if(cmDeleting === i){
+      var ask = document.createElement("div"); ask.className = "ask";
+      var q = document.createElement("span"); q.textContent = "هتمسحي الكومنت ده؟";
+      var yes = document.createElement("button"); yes.type = "button"; yes.className = "yes"; yes.textContent = "أمسحي";
+      var no  = document.createElement("button"); no.type = "button"; no.className = "no"; no.textContent = "لأ";
+      yes.addEventListener("click", function(e){ e.preventDefault(); e.stopPropagation(); cmDelete(i); });
+      no.addEventListener("click", function(e){ e.preventDefault(); e.stopPropagation(); cmDeleting = -1; cmRender(); });
+      ask.appendChild(q); ask.appendChild(yes); ask.appendChild(no); row.appendChild(ask);
+    }
+    return row;
   }
   function cmRender(){
     if(!rsList) return;
@@ -2192,12 +2251,7 @@ window.__DATES=[{"label": "اتكلمنا", "date": "3/12/2025"}, {"label": "ا�
       e.textContent = cmFailed ? "مش عارفة أجيب الكومنتات دلوقتي…" : (cmLoaded ? "لسه مفيش كومنتات…" : "بجيب الكومنتات…");
       rsList.appendChild(e);
     }else{
-      for(var i=0;i<comments.length;i++){
-        var row = document.createElement("div"); row.className = "cm";
-        var tx = document.createElement("div"); tx.textContent = comments[i].t;
-        var tm = document.createElement("span"); tm.className = "t"; tm.setAttribute("dir","ltr"); tm.textContent = cmWhen(comments[i].ts);
-        row.appendChild(tx); row.appendChild(tm); rsList.appendChild(row);
-      }
+      for(var i=0;i<comments.length;i++){ rsList.appendChild(cmRow(i)); }
       rsList.scrollTop = rsList.scrollHeight;
     }
     if(replyCount){
@@ -2214,33 +2268,40 @@ window.__DATES=[{"label": "اتكلمنا", "date": "3/12/2025"}, {"label": "ا�
     return fetch(CM_BIN + "?t=" + Date.now(), { cache:"no-store" }).then(function(r){
       if(!r.ok) throw new Error("http " + r.status);
       return r.json();
-    }).then(function(j){ return cmClean((j && j.c) || []); });
+    }).then(function(j){
+      var raw = j || {};
+      return { comments: cmClean(raw.c || []), dels: cmCleanDels(raw.d || []) };
+    });
   }
-  function cmPut(list){
+  function cmPut(list, dels){
     return fetch(CM_BIN, {
       method:"POST",
       headers:{ "Content-Type":"application/json" },
-      body: JSON.stringify({ c: list })
+      body: JSON.stringify({ c: list, d: dels || [] })
     }).then(function(r){ if(!r.ok) throw new Error("http " + r.status); return true; });
   }
   function cmSync(){
     if(cmBusy) return;
     cmBusy = true;
-    var mine = cmLocal();
+    var mine = cmLocal(), myDel = cmLocalDel();
     cmGet().then(function(remote){
-      var merged = cmClean(remote.concat(mine));
+      tombstones = cmCleanDels(remote.dels.concat(myDel));
+      var merged = cmDrop(cmClean(remote.comments.concat(mine)), tombstones);
       comments = merged; cmLoaded = true; cmBusy = false; cmFailed = false;
-      cmStore(); cmRender();
-      if(merged.length > remote.length){ cmPut(merged).catch(function(){}); }
+      cmStore(); cmStoreDel(); cmRender();
+      if(merged.length > remote.comments.length){ cmPut(merged, tombstones).catch(function(){}); }
     }).catch(function(){
       cmBusy = false; cmLoaded = true; cmFailed = true;
-      comments = cmLocal(); cmRender();
+      tombstones = cmLocalDel();
+      comments = cmDrop(cmLocal(), tombstones);
+      cmRender();
       cmNote(comments.length ? "مش عارفة أوصل للسيرفر دلوقتي، دي آخر كومنتات محفوظة عندك." : "مش عارفة أوصل للكومنتات دلوقتي. جرّبي تاني بعد شوية.");
     });
   }
   function openReply(){
     if(S.replyOpen) return;
     S.replyOpen = true;
+    cmDeleting = -1;
     keys.up = keys.down = keys.left = keys.right = false;
     document.body.classList.add("replying");
     replySheet.classList.remove("hidden");
@@ -2252,6 +2313,7 @@ window.__DATES=[{"label": "اتكلمنا", "date": "3/12/2025"}, {"label": "ا�
   function closeReply(){
     if(!S.replyOpen) return;
     S.replyOpen = false;
+    cmDeleting = -1;
     document.body.classList.remove("replying");
     replySheet.classList.add("hidden");
     try{ rsInput.blur(); }catch(e){}
@@ -2264,17 +2326,39 @@ window.__DATES=[{"label": "اتكلمنا", "date": "3/12/2025"}, {"label": "ا�
     cmBusy = true; rsSend.disabled = true; cmNote("بتبعت…");
     var mine = cmLocal();
     cmGet().then(function(remote){
-      var list = cmClean(remote.concat(mine).concat([{ t: txt, ts: Date.now() }]));
-      return cmPut(list).then(function(){ return list; });
+      tombstones = cmCleanDels(remote.dels.concat(cmLocalDel()));
+      var list = cmDrop(cmClean(remote.comments.concat(mine).concat([{ t: txt, ts: Date.now() }])), tombstones);
+      return cmPut(list, tombstones).then(function(){ return list; });
     }).then(function(list){
       comments = list; cmLoaded = true; cmBusy = false; rsSend.disabled = false;
-      cmStore(); cmRender();
+      cmStore(); cmStoreDel(); cmRender();
       rsInput.value = "";
       cmNote("اتبعتت ✓");
       setTimeout(function(){ if(rsNote && rsNote.textContent === "اتبعتت ✓") cmNote(""); }, 2200);
     }).catch(function(){
       cmBusy = false; rsSend.disabled = false;
       cmNote("مش عارفة أبعت دلوقتي. الكلام اللي كتبتيه لسه هنا، جرّبي تاني.");
+    });
+  }
+  function cmDelete(idx){
+    var item = comments[idx];
+    if(!item || cmBusy) return;
+    var k = cmKey(item);
+    cmBusy = true; rsSend.disabled = true; cmNote("بتمسح…");
+    var mine = cmLocal().filter(function(c){ return cmKey(c) !== k; });
+    var dels = cmCleanDels(cmLocalDel().concat([{ k: k, ts: Date.now() }]));
+    cmGet().then(function(remote){
+      tombstones = cmCleanDels(remote.dels.concat(dels));
+      var list = cmDrop(cmClean(remote.comments.concat(mine)), tombstones);
+      return cmPut(list, tombstones).then(function(){ return list; });
+    }).then(function(list){
+      comments = list; cmBusy = false; rsSend.disabled = false; cmDeleting = -1;
+      cmStore(); cmStoreDel(); cmRender();
+      cmNote("اتمسح");
+      setTimeout(function(){ if(rsNote && rsNote.textContent === "اتمسح") cmNote(""); }, 2000);
+    }).catch(function(){
+      cmBusy = false; rsSend.disabled = false; cmDeleting = -1; cmRender();
+      cmNote("مش عارفة أمسح دلوقتي، جرّبي تاني.");
     });
   }
   if(replyBtn) replyBtn.addEventListener("click", function(e){ e.preventDefault(); e.stopPropagation(); openReply(); });
@@ -2297,7 +2381,6 @@ window.__DATES=[{"label": "اتكلمنا", "date": "3/12/2025"}, {"label": "ا�
       if(replySheet) replySheet.style.bottom = (10 + kb) + "px";
     });
   }
-
   renderPad();
   resize();
   requestAnimationFrame(loop);
