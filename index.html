@@ -1589,8 +1589,20 @@ window.__DATES=[{"label": "اتكلمنا", "date": "3/12/2025"}, {"label": "ا�
     hagar.userData.torsoLean = 0; hagar.userData.headLean = 0; hagar.userData.headSide = 0; hagar.userData.headDrop = 0;
     osama.userData.torsoLean = 0; osama.userData.headLean = 0;
     if(S.pairOn){
-      hagar.userData.armR.rotation.z = 0.30;
+      /* وهما قاعدين بيبقوا لازقين في بعض، فلما يقوموا لازم يرجعوا للوضع العادي:
+         مسافة طبيعية بينهم وإيديهم في إيد بعض من غير ما الدراعات تدخل في الجسم */
+      var hx0 = hagar.position.x, ox0 = osama.position.x;
+      var hx1 = -0.41, ox1 = 0.41;
+      hagar.userData.armR.rotation.z =  0.30;
       osama.userData.armL.rotation.z = -0.30;
+      var st0 = performance.now();
+      (function stepOut(){
+        var q = Math.min(1, (performance.now() - st0) / 420);
+        var e2 = q < 0.5 ? 2*q*q : -1 + (4 - 2*q)*q;
+        hagar.position.x = lerp(hx0, hx1, e2);
+        osama.position.x = lerp(ox0, ox1, e2);
+        if(q < 1) requestAnimationFrame(stepOut);
+      })();
     }
     S.heading = b.ry; S.camYaw = b.ry;
     S.camMode = "follow";
